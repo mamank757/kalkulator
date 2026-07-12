@@ -176,14 +176,14 @@
         <div class="space-y-7">
           <div>
             <span class="eyebrow">Parameter Cuaca</span>
-            <h2 class="font-display text-xl font-semibold mt-0.5">Anomali Musim Ini</h2>
+            <h2 class="font-display text-xl font-semibold mt-0.5">Intensitas dan Durasi Hujan</h2>
           </div>
 
           <!-- Intensitas -->
           <div class="space-y-2.5">
             <div class="flex justify-between items-end">
               <label for="intensity" class="font-medium text-sm flex items-center gap-1.5">
-                <span aria-hidden="true">&#128167;</span> Intensitas Curah Hujan
+                <span aria-hidden="true">&#128167;</span> Intensitas Curah Hujan Rata-rata Bulanan
               </label>
               <span id="intensity-display" class="font-num font-semibold text-sm px-2 py-0.5 rounded" style="color:var(--rain); background:var(--rain-soft);">
                 250 mm/bln
@@ -191,9 +191,9 @@
             </div>
             <input type="range" id="intensity" min="0" max="500" step="10" value="250" style="--thumb-color:var(--rain);">
             <div class="flex justify-between text-[11px]" style="color:var(--ink-soft);">
-              <span>0 &middot; Kering</span>
-              <span>Zona Aman 200&ndash;300</span>
-              <span>500 &middot; Banjir</span>
+              <span>0 &middot; Rendah</span>
+              <span>Menengah 200&ndash;300</span>
+              <span>500 &middot; Sangat Tinggi</span>
             </div>
           </div>
 
@@ -209,23 +209,15 @@
             </div>
             <input type="range" id="duration" min="0" max="150" step="1" value="95" style="--thumb-color:var(--soil);">
             <div class="flex justify-between text-[11px]" style="color:var(--ink-soft);">
-              <span>Anomali Pendek</span>
+              <span>Anomali Pendek (El Nino)</span>
               <span>Normal 80&ndash;100</span>
-              <span>Anomali Panjang</span>
+              <span>Anomali Panjang (La Nina)</span>
             </div>
-          </div>
-
-          <p class="text-xs leading-relaxed pt-2 border-t space-y-1" style="color:var(--ink-soft); border-color:var(--paper-line);">
-            <span class="block"><strong>Kelangkaan (&#8593;):</strong> produksi turun &rarr; harga naik dari HPP Rp6.500,
-            melandai mendekati &plusmn;Rp7.500/kg.</span>
-            <span class="block"><strong>Panen basah (&#8595;):</strong> jika musim hujan masih berlangsung saat usia panen
-            tercapai, kadar air gabah tinggi &rarr; harga didiskon menuju &plusmn;Rp5.800/kg.</span>
-          </p>
-        </div>
+         
 
         <!-- ===== Panel Hasil ===== -->
         <div class="rounded-xl p-5 md:p-6 flex flex-col justify-center" style="background:var(--paper-line, #f3ecd8); background:linear-gradient(180deg,#f6f0df,#efe7cf);">
-          <span class="eyebrow text-center mb-1">Rekomendasi Sistem</span>
+          <span class="eyebrow text-center mb-1">Rekomendasi Hasil</span>
           <div class="text-center">
             <div id="recommendation" class="font-display text-3xl font-bold mb-1" style="color:var(--ink);">
               Memuat&hellip;
