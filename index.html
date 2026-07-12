@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalkulator Keputusan Tanam Padi</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;0,9..144,800;1,9..144,500&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#20321f;
+    --ink-soft:#516350;
+    --paper:#fbf6ea;
+    --paper-line:#e7dfc9;
+    --dalam:#2f5233;
+    --dalam-soft:#e3ebe1;
+    --sedang:#386377;
+    --sedang-soft:#e2ebf0;
+    --pendek:#b9791f;
+    --pendek-soft:#f6ead2;
+    --rain:#356e8c;
+    --rain-soft:#dfeaee;
+    --soil:#8a5a34;
+    --soil-soft:#f0e4d5;
+    --warn:#a1453a;
+    --warn-soft:#f2e0dc;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body{
+    margin:0;
+    background:
+      radial-gradient(1100px 500px at 8% -8%, #2c4a34 0%, transparent 55%),
+      radial-gradient(900px 500px at 100% 0%, #24402c 0%, transparent 50%),
+      linear-gradient(180deg,#152318 0%,#1c3322 45%,#213b28 100%);
+    background-attachment: fixed;
+    font-family:'IBM Plex Sans',ui-sans-serif,system-ui,sans-serif;
+    color: var(--ink);
+  }
+
+  .font-display{ font-family:'Fraunces',ui-serif,Georgia,serif; }
+  .font-num{ font-family:'IBM Plex Mono',ui-monospace,SFMono-Regular,monospace; font-variant-numeric: tabular-nums; }
+
+  :focus-visible{ outline: 2px solid #d9a441; outline-offset: 2px; }
+
+  /* --- terrace strip motif (signature element) --- */
+  .terrace-strip{
+    height: 10px;
+    background: repeating-linear-gradient(
+      -12deg,
+      var(--dalam) 0 20px,
+      var(--sedang) 20px 40px,
+      var(--pendek) 40px 60px
+    );
+    opacity:.9;
+  }
+
+  .terrace-header{ position:relative; overflow:hidden; }
+  .terrace-header svg{ position:absolute; inset:0; width:100%; height:100%; opacity:.35; }
+
+  .paper-panel{
+    background: var(--paper);
+    border: 1px solid var(--paper-line);
+  }
+
+  .eyebrow{
+    font-size: .68rem;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    font-weight:600;
+    color: var(--ink-soft);
+  }
+
+  /* --- custom range sliders --- */
+  input[type=range]{
+    -webkit-appearance:none;
+    appearance:none;
+    width:100%;
+    height:8px;
+    border-radius:999px;
+    background:#e7dfc9;
+    cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    height:22px; width:22px;
+    border-radius:50%;
+    background: var(--thumb-color, var(--rain));
+    border:3px solid #fbf6ea;
+    box-shadow: 0 1px 4px rgba(0,0,0,.35);
+    cursor:pointer;
+    margin-top:-7px;
+    transition: transform .15s ease;
+  }
+  input[type=range]::-webkit-slider-thumb:hover{ transform: scale(1.12); }
+  input[type=range]::-webkit-slider-runnable-track{ height:8px; border-radius:999px; }
+  input[type=range]::-moz-range-thumb{
+    height:16px; width:16px; border-radius:50%;
+    background: var(--thumb-color, var(--rain));
+    border:3px solid #fbf6ea;
+    box-shadow: 0 1px 4px rgba(0,0,0,.35);
+    cursor:pointer;
+  }
+  input[type=range]::-moz-range-track{ height:8px; border-radius:999px; background:#e7dfc9; }
+
+  .variety-card{
+    background:#fffdf7;
+    border:1px solid var(--paper-line);
+    border-radius: 14px 14px 8px 8px;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  }
+  .variety-card.is-winner{
+    border-color: currentColor;
+    box-shadow: 0 8px 20px -10px rgba(32,50,31,.35);
+    transform: translateY(-3px);
+  }
+
+  .winner-badge{
+    display:inline-flex; align-items:center; gap:4px;
+    font-size:.62rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase;
+    padding:2px 8px; border-radius:999px;
+    background: var(--ink); color:#fbf6ea;
+  }
+
+  .scarcity-chip{
+    font-size:.66rem;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-weight:600;
+    white-space:nowrap;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition:none !important; animation:none !important; scroll-behavior:auto !important; }
+  }
+
+  .fade-in{ animation: fadeIn .5s ease both; }
+  @keyframes fadeIn{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+</style>
+</head>
+<body class="min-h-screen p-4 md:p-10">
+
+  <div class="max-w-5xl mx-auto">
+
+    <!-- ============ HEADER ============ -->
+    <div class="terrace-header rounded-2xl mb-4 px-6 py-7 md:px-9 md:py-9" style="background: linear-gradient(160deg,#1f3a2a,#28492f);">
+      <svg viewBox="0 0 800 200" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="0,200 0,150 800,110 800,200" fill="#1c3423"/>
+        <polygon points="0,160 0,120 800,80 800,160" fill="#254631"/>
+        <polygon points="0,130 0,95 800,55 800,140" fill="#2d5238" opacity="0.8"/>
+      </svg>
+      <div class="relative">
+        <span class="eyebrow" style="color:#d9c98a;">Alat Bantu Keputusan &middot; Petani &amp; Penyuluh</span>
+        <h1 class="font-display text-3xl md:text-[2.4rem] font-semibold mt-1" style="color:#fbf6ea;">
+          Kalkulator Keputusan Tanam Padi
+        </h1>
+        <p class="text-sm mt-2 max-w-xl" style="color:#c9d6c4;">
+          Membandingkan 3 kategori varietas padi berdasarkan pemodelan curah hujan,
+          durasi musim, dan hukum kelangkaan pasar gabah.
+        </p>
+      </div>
+    </div>
+
+    <!-- ============ MAIN CARD ============ -->
+    <div class="paper-panel rounded-2xl shadow-2xl overflow-hidden">
+      <div class="terrace-strip"></div>
+
+      <div class="p-6 md:p-9 grid grid-cols-1 md:grid-cols-2 gap-10">
+
+        <!-- ===== Panel Kontrol ===== -->
+        <div class="space-y-7">
+          <div>
+            <span class="eyebrow">Parameter Cuaca</span>
+            <h2 class="font-display text-xl font-semibold mt-0.5">Anomali Musim Ini</h2>
+          </div>
+
+          <!-- Intensitas -->
+          <div class="space-y-2.5">
+            <div class="flex justify-between items-end">
+              <label for="intensity" class="font-medium text-sm flex items-center gap-1.5">
+                <span aria-hidden="true">&#128167;</span> Intensitas Curah Hujan
+              </label>
+              <span id="intensity-display" class="font-num font-semibold text-sm px-2 py-0.5 rounded" style="color:var(--rain); background:var(--rain-soft);">
+                250 mm/bln
+              </span>
+            </div>
+            <input type="range" id="intensity" min="0" max="500" step="10" value="250" style="--thumb-color:var(--rain);">
+            <div class="flex justify-between text-[11px]" style="color:var(--ink-soft);">
+              <span>0 &middot; Kering</span>
+              <span>Zona Aman 200&ndash;300</span>
+              <span>500 &middot; Banjir</span>
+            </div>
+          </div>
+
+          <!-- Durasi -->
+          <div class="space-y-2.5">
+            <div class="flex justify-between items-end">
+              <label for="duration" class="font-medium text-sm flex items-center gap-1.5">
+                <span aria-hidden="true">&#128197;</span> Durasi Musim Hujan
+              </label>
+              <span id="duration-display" class="font-num font-semibold text-sm px-2 py-0.5 rounded" style="color:var(--soil); background:var(--soil-soft);">
+                95 Hari
+              </span>
+            </div>
+            <input type="range" id="duration" min="0" max="150" step="1" value="95" style="--thumb-color:var(--soil);">
+            <div class="flex justify-between text-[11px]" style="color:var(--ink-soft);">
+              <span>Anomali Pendek</span>
+              <span>Normal 80&ndash;100</span>
+              <span>Anomali Panjang</span>
+            </div>
+          </div>
+
+          <p class="text-xs leading-relaxed pt-2 border-t space-y-1" style="color:var(--ink-soft); border-color:var(--paper-line);">
+            <span class="block"><strong>Kelangkaan (&#8593;):</strong> produksi turun &rarr; harga naik dari HPP Rp6.500,
+            melandai mendekati &plusmn;Rp7.500/kg.</span>
+            <span class="block"><strong>Panen basah (&#8595;):</strong> jika musim hujan masih berlangsung saat usia panen
+            tercapai, kadar air gabah tinggi &rarr; harga didiskon menuju &plusmn;Rp5.800/kg.</span>
+          </p>
+        </div>
+
+        <!-- ===== Panel Hasil ===== -->
+        <div class="rounded-xl p-5 md:p-6 flex flex-col justify-center" style="background:var(--paper-line, #f3ecd8); background:linear-gradient(180deg,#f6f0df,#efe7cf);">
+          <span class="eyebrow text-center mb-1">Rekomendasi Sistem</span>
+          <div class="text-center">
+            <div id="recommendation" class="font-display text-3xl font-bold mb-1" style="color:var(--ink);">
+              Memuat&hellip;
+            </div>
+            <div class="text-sm font-medium mb-5" style="color:var(--ink-soft);">
+              Estimasi keuntungan terbaik:
+              <span class="font-num font-semibold" style="color:var(--dalam);">Rp <span id="max-profit">0</span> Juta/Ha</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t" style="border-color:var(--paper-line);">
+            <!-- Kartu Dalam -->
+            <div id="card-dalam" class="variety-card p-3 flex flex-col" style="color:var(--dalam);">
+              <div class="flex flex-col mb-2">
+                <span class="text-xs font-semibold" style="color:var(--dalam);">Umur Dalam</span>
+                <span id="badge-dalam" class="winner-badge w-max mt-1" style="display:none;">&#10003; Terbaik</span>
+              </div>
+              <div class="font-num text-xl font-bold" id="profit-d" style="color:var(--ink);">0</div>
+              <div class="text-[10px]" style="color:var(--ink-soft);">Juta Rp/Ha</div>
+
+              <div class="mt-2 pt-2 border-t space-y-1" style="border-color:var(--paper-line);">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span style="color:var(--ink-soft);">Prod.</span>
+                  <span class="font-num font-medium"><span id="prod-d">0</span> T/Ha</span>
+                </div>
+                <div class="flex items-center justify-between text-[11px]">
+                  <span style="color:var(--ink-soft);">Harga</span>
+                  <span class="font-num font-medium">Rp<span id="harga-d-display">0</span>rb</span>
+                </div>
+                <span id="scarcity-d" class="scarcity-chip inline-block mt-0.5" style="font-size: 0.6rem;"></span>
+              </div>
+            </div>
+
+            <!-- Kartu Sedang -->
+            <div id="card-sedang" class="variety-card p-3 flex flex-col" style="color:var(--sedang);">
+              <div class="flex flex-col mb-2">
+                <span class="text-xs font-semibold" style="color:var(--sedang);">Umur Sedang</span>
+                <span id="badge-sedang" class="winner-badge w-max mt-1" style="display:none; background: var(--sedang);">&#10003; Terbaik</span>
+              </div>
+              <div class="font-num text-xl font-bold" id="profit-s" style="color:var(--ink);">0</div>
+              <div class="text-[10px]" style="color:var(--ink-soft);">Juta Rp/Ha</div>
+
+              <div class="mt-2 pt-2 border-t space-y-1" style="border-color:var(--paper-line);">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span style="color:var(--ink-soft);">Prod.</span>
+                  <span class="font-num font-medium"><span id="prod-s">0</span> T/Ha</span>
+                </div>
+                <div class="flex items-center justify-between text-[11px]">
+                  <span style="color:var(--ink-soft);">Harga</span>
+                  <span class="font-num font-medium">Rp<span id="harga-s-display">0</span>rb</span>
+                </div>
+                <span id="scarcity-s" class="scarcity-chip inline-block mt-0.5" style="font-size: 0.6rem;"></span>
+              </div>
+            </div>
+
+            <!-- Kartu Pendek -->
+            <div id="card-pendek" class="variety-card p-3 flex flex-col" style="color:var(--pendek);">
+              <div class="flex flex-col mb-2">
+                <span class="text-xs font-semibold" style="color:var(--pendek);">Umur Pendek</span>
+                <span id="badge-pendek" class="winner-badge w-max mt-1" style="display:none; background: var(--pendek);">&#10003; Terbaik</span>
+              </div>
+              <div class="font-num text-xl font-bold" id="profit-p" style="color:var(--ink);">0</div>
+              <div class="text-[10px]" style="color:var(--ink-soft);">Juta Rp/Ha</div>
+
+              <div class="mt-2 pt-2 border-t space-y-1" style="border-color:var(--paper-line);">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span style="color:var(--ink-soft);">Prod.</span>
+                  <span class="font-num font-medium"><span id="prod-p">0</span> T/Ha</span>
+                </div>
+                <div class="flex items-center justify-between text-[11px]">
+                  <span style="color:var(--ink-soft);">Harga</span>
+                  <span class="font-num font-medium">Rp<span id="harga-p-display">0</span>rb</span>
+                </div>
+                <span id="scarcity-p" class="scarcity-chip inline-block mt-0.5" style="font-size: 0.6rem;"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ============ CHART ============ -->
+      <div class="px-6 md:px-9 pb-8 pt-2 border-t" style="border-color:var(--paper-line);">
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-3 mt-4">
+          <h2 class="font-display text-lg font-semibold">
+            Kurva Keuntungan vs. Durasi
+            <span class="font-num text-sm font-normal" style="color:var(--ink-soft);">
+              (pada intensitas <span id="chart-intensity-label">250</span> mm/bln)
+            </span>
+          </h2>
+          <div class="flex flex-wrap gap-4 text-xs font-medium">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:var(--dalam);"></span> Dalam</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:var(--sedang);"></span> Sedang</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:var(--pendek);"></span> Pendek</span>
+          </div>
+        </div>
+
+        <div class="relative w-full overflow-x-auto rounded-lg" style="background:#fffdf7; border:1px solid var(--paper-line);">
+          <svg id="chart-svg" viewBox="0 0 640 270" class="w-full h-auto" style="min-width:520px;">
+            <defs>
+              <linearGradient id="gradDalam" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#2f5233" stop-opacity="0.32"/>
+                <stop offset="100%" stop-color="#2f5233" stop-opacity="0"/>
+              </linearGradient>
+              <linearGradient id="gradSedang" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#386377" stop-opacity="0.32"/>
+                <stop offset="100%" stop-color="#386377" stop-opacity="0"/>
+              </linearGradient>
+              <linearGradient id="gradPendek" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#b9791f" stop-opacity="0.30"/>
+                <stop offset="100%" stop-color="#b9791f" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+
+            <g id="plot-area" transform="translate(46,14)">
+              <g id="grid-group"></g>
+              <path id="area-dalam" fill="url(#gradDalam)" stroke="none"/>
+              <path id="area-sedang" fill="url(#gradSedang)" stroke="none"/>
+              <path id="area-pendek" fill="url(#gradPendek)" stroke="none"/>
+              
+              <path id="path-dalam" fill="none" stroke="#2f5233" stroke-width="2.75" stroke-linecap="round"/>
+              <path id="path-sedang" fill="none" stroke="#386377" stroke-width="2.75" stroke-linecap="round"/>
+              <path id="path-pendek" fill="none" stroke="#b9791f" stroke-width="2.75" stroke-linecap="round"/>
+              
+              <line id="duration-line" y1="0" y2="221" stroke="#356e8c" stroke-width="1.5" stroke-dasharray="4 4"/>
+              
+              <circle id="point-dalam" r="5" fill="#2f5233" stroke="#fffdf7" stroke-width="2"/>
+              <circle id="point-sedang" r="5" fill="#386377" stroke="#fffdf7" stroke-width="2"/>
+              <circle id="point-pendek" r="5" fill="#b9791f" stroke="#fffdf7" stroke-width="2"/>
+              
+              <text id="label-dalam" class="font-num" font-size="10.5" font-weight="600" fill="#2f5233"></text>
+              <text id="label-sedang" class="font-num" font-size="10.5" font-weight="600" fill="#386377"></text>
+              <text id="label-pendek" class="font-num" font-size="10.5" font-weight="600" fill="#b9791f"></text>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <p class="text-center text-[11px] mt-4 pb-2" style="color:#9db09a;">
+      Model estimasi untuk bantu pengambilan keputusan &mdash; sesuaikan koefisien dengan data lapangan setempat.
+    </p>
+  </div>
+
+  <script>
+    // ---------- DOM refs ----------
+    const elIntensity = document.getElementById('intensity');
+    const elDuration = document.getElementById('duration');
+    const dispIntensity = document.getElementById('intensity-display');
+    const dispDuration = document.getElementById('duration-display');
+    const dispChartIntensity = document.getElementById('chart-intensity-label');
+    const outRecommendation = document.getElementById('recommendation');
+    const outMaxProfit = document.getElementById('max-profit');
+    
+    const cardDalam = document.getElementById('card-dalam');
+    const badgeDalam = document.getElementById('badge-dalam');
+    const dispHargaD = document.getElementById('harga-d-display');
+    const dispProfitD = document.getElementById('profit-d');
+    const dispProdD = document.getElementById('prod-d');
+    const dispScarcityD = document.getElementById('scarcity-d');
+    
+    const cardSedang = document.getElementById('card-sedang');
+    const badgeSedang = document.getElementById('badge-sedang');
+    const dispHargaS = document.getElementById('harga-s-display');
+    const dispProfitS = document.getElementById('profit-s');
+    const dispProdS = document.getElementById('prod-s');
+    const dispScarcityS = document.getElementById('scarcity-s');
+
+    const cardPendek = document.getElementById('card-pendek');
+    const badgePendek = document.getElementById('badge-pendek');
+    const dispHargaP = document.getElementById('harga-p-display');
+    const dispProfitP = document.getElementById('profit-p');
+    const dispProdP = document.getElementById('prod-p');
+    const dispScarcityP = document.getElementById('scarcity-p');
+
+    const svgGridGroup = document.getElementById('grid-group');
+    const svgPathDalam = document.getElementById('path-dalam');
+    const svgPathSedang = document.getElementById('path-sedang');
+    const svgPathPendek = document.getElementById('path-pendek');
+    const svgAreaDalam = document.getElementById('area-dalam');
+    const svgAreaSedang = document.getElementById('area-sedang');
+    const svgAreaPendek = document.getElementById('area-pendek');
+    const svgDurationLine = document.getElementById('duration-line');
+    
+    const svgPointDalam = document.getElementById('point-dalam');
+    const svgPointSedang = document.getElementById('point-sedang');
+    const svgPointPendek = document.getElementById('point-pendek');
+    
+    const svgLabelDalam = document.getElementById('label-dalam');
+    const svgLabelSedang = document.getElementById('label-sedang');
+    const svgLabelPendek = document.getElementById('label-pendek');
+
+    // ---------- Konstanta model produksi ----------
+    const P_d = 8;                 // ton/ha, potensi maksimum Umur Dalam
+    const P_s = 7;                 // ton/ha, potensi maksimum Umur Sedang
+    const P_p = 6;                 // ton/ha, potensi maksimum Umur Pendek
+    const biayaTanam = 15;         // juta/ha
+    const umurPanenDalam = 118;    // Perkiraan rata-rata (115-120 hari)
+    const umurPanenSedang = 105;   // Perkiraan rata-rata (100-110 hari)
+    const umurPanenPendek = 85;    // Perkiraan rata-rata (80-90 hari)
+
+    // ---------- Model harga: HPP sebagai jangkar tunggal ----------
+    const HPP = 6.5;
+    const hargaCeiling = 7.5;      
+    const hargaFloorBasah = 5.8;   
+    const kKelangkaan = 3.0;       
+    const bufferBasahHari = 20;    
+
+    const getPremiKelangkaan = (yieldRatio) => {
+      return (hargaCeiling - HPP) * (1 - Math.exp(-kKelangkaan * (1 - yieldRatio)));
+    };
+
+    const getPenaltiBasah = (D, I, umurPanen) => {
+      const overlapHari = Math.max(0, D - umurPanen);
+      const faktorIntensitas = Math.min(1, I / 250);
+      const parahBasah = Math.min(1, overlapHari / bufferBasahHari) * faktorIntensitas;
+      return { penalti: (HPP - hargaFloorBasah) * parahBasah, parahBasah };
+    };
+
+    const getHargaEfektif = (yieldRatio, D, I, umurPanen) => {
+      const premi = getPremiKelangkaan(yieldRatio);
+      const { penalti, parahBasah } = getPenaltiBasah(D, I, umurPanen);
+      return { harga: HPP + premi - penalti, premi, penalti, parahBasah };
+    };
+
+    // Respons produksi terhadap intensitas hujan (mm/bln)
+    const getFd = (I) => {
+      if (I < 200) return Math.pow(I / 200, 2);                       // kekurangan air
+      if (I > 400) return Math.max(0.3, 1 - 0.005 * (I - 400));       // banjir ekstrem
+      return 1;                                                       // zona aman
+    };
+    const getFs = (I) => {
+      if (I < 175) return Math.pow(I / 175, 1.25);                    // agak toleran kering
+      if (I > 350) return Math.max(0.15, 1 - 0.005 * (I - 350));      // cukup rentan banjir
+      return 1;
+    };
+    const getFp = (I) => {
+      if (I < 150) return Math.pow(I / 150, 0.5);                     // toleran kering
+      if (I > 300) return Math.max(0, 1 - 0.005 * (I - 300));         // rentan banjir/rebah
+      return 1;                                                       // zona aman
+    };
+
+    // Respons produksi terhadap durasi musim hujan (hari)
+    const getGd = (D) => {
+      if (D < 90) return Math.pow(D / 90, 2);                         // butuh durasi panjang
+      if (D > 120) return Math.max(0, 1 - 0.015 * (D - 120));
+      return 1;
+    };
+    const getGs = (D) => {
+      if (D < 75) return Math.pow(D / 75, 1.5);                       // butuh durasi sedang
+      if (D > 110) return Math.max(0, 1 - 0.015 * (D - 110));
+      return 1;
+    };
+    const getGp = (D) => {
+      if (D < 60) return D / 60;                                      // tahan durasi pendek
+      if (D > 100) return Math.max(0, 1 - 0.015 * (D - 100));
+      return 1;
+    };
+
+    // Hitung hasil lengkap satu varietas pada kondisi cuaca tertentu
+    function hitungVarietas(P, umurPanen, fVal, gVal, D, I) {
+      const yieldRatio = fVal * gVal;                        // 0..1 thd potensi maksimum
+      const z = P * yieldRatio;                               // ton/ha
+      const { harga, premi, penalti, parahBasah } = getHargaEfektif(yieldRatio, D, I, umurPanen);
+      const profit = (z * harga) - biayaTanam;                 // juta/ha
+      return { z, harga, profit, yieldRatio, premi, penalti, parahBasah };
+    }
+
+    // ---------- Konstanta grafik SVG ----------
+    const plotW = 640 - 46 - 20;   
+    const plotH = 270 - 14 - 35;
+    const maxD = 150;              
+    const maxY = 50;
+    const minY = -20;
+    const rangeY = maxY - minY;
+
+    const getX = (val) => (val / maxD) * plotW;
+    const getY = (val) => plotH - ((val - minY) / rangeY) * plotH;
+
+    function initSVGGrid() {
+      let gridHTML = '';
+
+      // Area rugi (di bawah nol)
+      gridHTML += `<rect x="0" y="${getY(0)}" width="${plotW}" height="${plotH - getY(0)}" fill="rgba(161,69,58,0.06)" />`;
+
+      // Zona durasi normal rata-rata untuk patokan visual grafik (80-100 hari)
+      gridHTML += `
+        <rect x="${getX(80)}" y="0" width="${getX(100) - getX(80)}" height="${plotH}" fill="rgba(185,121,31,0.06)" />
+        <text x="${getX(90)}" y="12" text-anchor="middle" font-size="9.5" fill="#b9791f" opacity="0.75">Fase Normal</text>
+      `;
+
+      // Garis grid Y
+      [-15, 0, 15, 30, 45].forEach((val) => {
+        const isZero = val === 0;
+        gridHTML += `
+          <line x1="0" y1="${getY(val)}" x2="${plotW}" y2="${getY(val)}" stroke="${isZero ? '#a1453a' : '#e7dfc9'}" stroke-width="${isZero ? '1.5' : '1'}" stroke-dasharray="${isZero ? '0' : '0'}" />
+          <text x="-10" y="${getY(val) + 3.5}" text-anchor="end" font-size="10" font-family="IBM Plex Mono, monospace" fill="${val < 0 ? '#a1453a' : '#7c8a76'}">${val}</text>
+        `;
+      });
+      gridHTML += `<text x="-38" y="${getY(0) - 6}" text-anchor="middle" font-size="9" fill="#a1453a" transform="rotate(-90 -38 ${getY(0)})">BEP</text>`;
+
+      // Garis grid X
+      [0, 30, 60, 90, 120, 150].forEach((val) => {
+        gridHTML += `
+          <line x1="${getX(val)}" y1="0" x2="${getX(val)}" y2="${plotH}" stroke="#e7dfc9" stroke-width="1" stroke-dasharray="3 4" />
+          <text x="${getX(val)}" y="${plotH + 17}" text-anchor="middle" font-size="10" font-family="IBM Plex Mono, monospace" fill="#7c8a76">${val} hr</text>
+        `;
+      });
+
+      svgGridGroup.innerHTML = gridHTML;
+    }
+
+    // Catmull-Rom -> Bezier untuk kurva halus
+    function smoothPath(points) {
+      if (points.length < 2) return '';
+      let d = `M ${points[0][0].toFixed(2)} ${points[0][1].toFixed(2)} `;
+      for (let i = 0; i < points.length - 1; i++) {
+        const p0 = points[i === 0 ? i : i - 1];
+        const p1 = points[i];
+        const p2 = points[i + 1];
+        const p3 = points[i + 2 < points.length ? i + 2 : i + 1];
+        const cp1x = p1[0] + (p2[0] - p0[0]) / 6;
+        const cp1y = p1[1] + (p2[1] - p0[1]) / 6;
+        const cp2x = p2[0] - (p3[0] - p1[0]) / 6;
+        const cp2y = p2[1] - (p3[1] - p1[1]) / 6;
+        d += `C ${cp1x.toFixed(2)} ${cp1y.toFixed(2)}, ${cp2x.toFixed(2)} ${cp2y.toFixed(2)}, ${p2[0].toFixed(2)} ${p2[1].toFixed(2)} `;
+      }
+      return d;
+    }
+
+    function update() {
+      const intensity = parseFloat(elIntensity.value);
+      const duration = parseFloat(elDuration.value);
+
+      dispIntensity.innerText = `${intensity} mm/bln`;
+      dispDuration.innerText = `${duration} Hari`;
+      dispChartIntensity.innerText = intensity;
+
+      // filled slider tracks
+      const pctI = (intensity - elIntensity.min) / (elIntensity.max - elIntensity.min) * 100;
+      elIntensity.style.background = `linear-gradient(to right, var(--rain) ${pctI}%, #e7dfc9 ${pctI}%)`;
+      const pctD = (duration - elDuration.min) / (elDuration.max - elDuration.min) * 100;
+      elDuration.style.background = `linear-gradient(to right, var(--soil) ${pctD}%, #e7dfc9 ${pctD}%)`;
+
+      const fd = getFd(intensity), gd = getGd(duration);
+      const fs = getFs(intensity), gs = getGs(duration);
+      const fp = getFp(intensity), gp = getGp(duration);
+
+      const hasilD = hitungVarietas(P_d, umurPanenDalam, fd, gd, duration, intensity);
+      const hasilS = hitungVarietas(P_s, umurPanenSedang, fs, gs, duration, intensity);
+      const hasilP = hitungVarietas(P_p, umurPanenPendek, fp, gp, duration, intensity);
+
+      // --- Update text kartu ---
+      dispHargaD.innerText = hasilD.harga.toFixed(2);
+      dispHargaS.innerText = hasilS.harga.toFixed(2);
+      dispHargaP.innerText = hasilP.harga.toFixed(2);
+      
+      dispProfitD.innerText = hasilD.profit.toFixed(1);
+      dispProfitS.innerText = hasilS.profit.toFixed(1);
+      dispProfitP.innerText = hasilP.profit.toFixed(1);
+      
+      dispProdD.innerText = hasilD.z.toFixed(1);
+      dispProdS.innerText = hasilS.z.toFixed(1);
+      dispProdP.innerText = hasilP.z.toFixed(1);
+
+      // chip harga
+      const setHargaChip = (el, premi, penalti) => {
+        if (penalti > 0.05) {
+          el.innerText = `\u{1F327}\uFE0F panen basah -${penalti.toFixed(2)}`;
+          el.style.background = 'var(--warn-soft)';
+          el.style.color = 'var(--warn)';
+        } else if (premi > 0.05) {
+          el.innerText = `langka +${premi.toFixed(2)}`;
+          el.style.background = 'var(--dalam-soft)';
+          el.style.color = 'var(--dalam)';
+        } else {
+          el.innerText = 'harga HPP standar';
+          el.style.background = 'var(--paper-line)';
+          el.style.color = 'var(--ink-soft)';
+        }
+      };
+      setHargaChip(dispScarcityD, hasilD.premi, hasilD.penalti);
+      setHargaChip(dispScarcityS, hasilS.premi, hasilS.penalti);
+      setHargaChip(dispScarcityP, hasilP.premi, hasilP.penalti);
+
+      const maxProfit = Math.max(hasilD.profit, hasilS.profit, hasilP.profit);
+      outMaxProfit.innerText = maxProfit.toFixed(1);
+
+      // reset kartu
+      cardDalam.classList.remove('is-winner');
+      cardSedang.classList.remove('is-winner');
+      cardPendek.classList.remove('is-winner');
+      badgeDalam.style.display = 'none';
+      badgeSedang.style.display = 'none';
+      badgePendek.style.display = 'none';
+
+      if (maxProfit === hasilD.profit) {
+        outRecommendation.innerText = 'Varietas Umur Dalam';
+        cardDalam.classList.add('is-winner');
+        badgeDalam.style.display = 'inline-flex';
+      } else if (maxProfit === hasilS.profit) {
+        outRecommendation.innerText = 'Varietas Umur Sedang';
+        cardSedang.classList.add('is-winner');
+        badgeSedang.style.display = 'inline-flex';
+      } else {
+        outRecommendation.innerText = 'Varietas Umur Pendek';
+        cardPendek.classList.add('is-winner');
+        badgePendek.style.display = 'inline-flex';
+      }
+
+      // ---------- Kurva grafik ----------
+      const ptsD = [];
+      const ptsS = [];
+      const ptsP = [];
+      for (let d = 0; d <= maxD; d += 4) {
+        const rD = hitungVarietas(P_d, umurPanenDalam, fd, getGd(d), d, intensity);
+        const rS = hitungVarietas(P_s, umurPanenSedang, fs, getGs(d), d, intensity);
+        const rP = hitungVarietas(P_p, umurPanenPendek, fp, getGp(d), d, intensity);
+        ptsD.push([getX(d), getY(rD.profit)]);
+        ptsS.push([getX(d), getY(rS.profit)]);
+        ptsP.push([getX(d), getY(rP.profit)]);
+      }
+
+      const pathD = smoothPath(ptsD);
+      const pathS = smoothPath(ptsS);
+      const pathP = smoothPath(ptsP);
+      svgPathDalam.setAttribute('d', pathD);
+      svgPathSedang.setAttribute('d', pathS);
+      svgPathPendek.setAttribute('d', pathP);
+
+      const zeroY = getY(0).toFixed(2);
+      svgAreaDalam.setAttribute('d', `${pathD} L ${ptsD[ptsD.length - 1][0].toFixed(2)} ${zeroY} L ${ptsD[0][0].toFixed(2)} ${zeroY} Z`);
+      svgAreaSedang.setAttribute('d', `${pathS} L ${ptsS[ptsS.length - 1][0].toFixed(2)} ${zeroY} L ${ptsS[0][0].toFixed(2)} ${zeroY} Z`);
+      svgAreaPendek.setAttribute('d', `${pathP} L ${ptsP[ptsP.length - 1][0].toFixed(2)} ${zeroY} L ${ptsP[0][0].toFixed(2)} ${zeroY} Z`);
+
+      const currentX = getX(duration);
+      svgDurationLine.setAttribute('x1', currentX);
+      svgDurationLine.setAttribute('x2', currentX);
+
+      const yD = getY(hasilD.profit);
+      const yS = getY(hasilS.profit);
+      const yP = getY(hasilP.profit);
+      svgPointDalam.setAttribute('cx', currentX);
+      svgPointDalam.setAttribute('cy', yD);
+      svgPointSedang.setAttribute('cx', currentX);
+      svgPointSedang.setAttribute('cy', yS);
+      svgPointPendek.setAttribute('cx', currentX);
+      svgPointPendek.setAttribute('cy', yP);
+
+      // Algoritma pengurutan label agar tidak bertumpuk di titik potong
+      let labels = [
+        { el: svgLabelDalam, y: yD, val: hasilD.profit },
+        { el: svgLabelSedang, y: yS, val: hasilS.profit },
+        { el: svgLabelPendek, y: yP, val: hasilP.profit }
+      ];
+      labels.sort((a,b) => a.y - b.y);
+      
+      const minDist = 14;
+      if (labels[1].y - labels[0].y < minDist) labels[1].y = labels[0].y + minDist;
+      if (labels[2].y - labels[1].y < minDist) labels[2].y = labels[1].y + minDist;
+      
+      labels.forEach(l => {
+        l.el.setAttribute('x', Math.min(currentX + 9, plotW - 34));
+        l.el.setAttribute('y', l.y + 4); 
+        l.el.textContent = l.val.toFixed(0);
+      });
+    }
+
+    elIntensity.addEventListener('input', update);
+    elDuration.addEventListener('input', update);
+
+    initSVGGrid();
+    update();
+  </script>
+</body>
+</html>
